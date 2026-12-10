@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="WebGIS analisis kesesuaian lokasi Pembangkit Listrik Tenaga Surya di Kabupaten Indramayu.">
+  <title>WebGIS Kesesuaian Lokasi PLTS | Indramayu</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">☀</div>
+      <div>
+        <div class="eyebrow">CAPSTONE DESIGN GDB-405 Teknologi Geospasial Industri</div>
+        <h1>WebGIS Kesesuaian Lokasi PLTS</h1>
+        <p>Kabupaten Indramayu · Jawa Barat</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="live-dot"></span>
+      <span>Dashboard Pemetaan</span>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="intro">
+      <div>
+        <div class="section-kicker">DASHBOARD ANALISIS SPASIAL</div>
+        <h2>WEBGIS UNTUK PENYAJIAN HASIL PENYARINGAN POTENSI LOKASI PLTS GROUND-MOUNTED DI KABUPATEN INDRAMAYU</h2>
+        <p>Jelajahi sebaran tingkat kesesuaian lokasi, telusuri wilayah kecamatan, dan lihat informasi setiap area pada peta interaktif.</p>
+      </div>
+      <button id="resetView" class="button button-light" type="button">↗ Kembali ke seluruh wilayah</button>
+    </section>
+
+    <section class="stats-grid" aria-label="Ringkasan data">
+      <article class="stat-card stat-total">
+        <div class="stat-label">Total unit poligon</div>
+        <div class="stat-value" id="totalCount">—</div>
+        <div class="stat-note">Hasil akhir analisis spasial</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-label"><span class="swatch swatch-very"></span>Sangat Layak</div>
+        <div class="stat-value" id="veryCount">—</div>
+        <div class="stat-note" id="veryPct">—</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-label"><span class="swatch swatch-fit"></span>Layak</div>
+        <div class="stat-value" id="fitCount">—</div>
+        <div class="stat-note" id="fitPct">—</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-label"><span class="swatch swatch-mid"></span>Cukup Layak</div>
+        <div class="stat-value" id="midCount">—</div>
+        <div class="stat-note" id="midPct">—</div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-label"><span class="swatch swatch-no"></span>Tidak Layak</div>
+        <div class="stat-value" id="noCount">—</div>
+        <div class="stat-note" id="noPct">—</div>
+      </article>
+    </section>
+
+    <section class="workspace">
+      <aside class="sidebar">
+        <div class="panel-heading">
+          <div>
+            <div class="section-kicker">KONTROL PETA</div>
+            <h3>Eksplorasi Data</h3>
+          </div>
+          <span class="panel-icon">⌖</span>
+        </div>
+
+        <label class="field-label" for="searchArea">Cari kecamatan</label>
+        <div class="search-wrap">
+          <input id="searchArea" type="search" placeholder="Contoh: Sukra, Kroya..." autocomplete="off">
+          <button id="searchButton" type="button" aria-label="Cari kecamatan">⌕</button>
+        </div>
+        <div id="searchMessage" class="helper-text">Cari nama kecamatan untuk memperbesar peta.</div>
+
+        <div class="divider"></div>
+
+        <label class="field-label" for="classFilter">Filter tingkat kesesuaian</label>
+        <select id="classFilter">
+          <option value="Semua">Tampilkan semua kelas</option>
+          <option value="Sangat Layak">Sangat Layak</option>
+          <option value="Layak">Layak</option>
+          <option value="Cukup Layak">Cukup Layak</option>
+          <option value="Tidak Layak">Tidak Layak</option>
+        </select>
+
+        <div class="divider"></div>
+
+        <div class="field-label">Layer peta</div>
+        <label class="toggle-row">
+          <input type="checkbox" id="suitabilityToggle" checked>
+          <span class="toggle-indicator"></span>
+          <span><strong>Hasil kesesuaian PLTS</strong><small>Poligon hasil klasifikasi</small></span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="adminToggle" checked>
+          <span class="toggle-indicator"></span>
+          <span><strong>Batas kecamatan</strong><small>Garis batas dan nama kecamatan</small></span>
+        </label>
+
+        <div class="divider"></div>
+
+        <div class="field-label">Data pendukung</div>
+        <label class="toggle-row">
+          <input type="checkbox" id="landcoverToggle">
+          <span class="toggle-indicator"></span>
+          <span><strong>Tutupan lahan</strong><small>Sawah, tegalan, semak, padang rumput</small></span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="lstToggle">
+          <span class="toggle-indicator"></span>
+          <span><strong>Suhu permukaan (LST)</strong><small>Rentang suhu dalam °C</small></span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="climateToggle">
+          <span class="toggle-indicator"></span>
+          <span><strong>Curah hujan &amp; radiasi</strong><small>Sebaran iklim per kecamatan</small></span>
+        </label>
+        <div id="climateModeWrap" class="mode-wrap" hidden>
+          <label class="field-label" for="climateMode">Tampilkan iklim berdasarkan</label>
+          <select id="climateMode">
+            <option value="rain">Curah hujan tahunan</option>
+            <option value="rad">Radiasi matahari</option>
+            <option value="score">Kelas iklim (hujan + radiasi)</option>
+          </select>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="field-label">Legenda kesesuaian</div>
+        <div class="legend-list">
+          <div><span class="legend-box very"></span><span>Sangat Layak</span></div>
+          <div><span class="legend-box fit"></span><span>Layak</span></div>
+          <div><span class="legend-box mid"></span><span>Cukup Layak</span></div>
+          <div><span class="legend-box no"></span><span>Tidak Layak</span></div>
+        </div>
+
+        <div id="supportLegend" class="support-legend"></div>
+
+        <div class="sidebar-foot">
+          <span class="foot-dot"></span>
+          <span id="dataStatus">Menyiapkan data peta...</span>
+        </div>
+      </aside>
+
+      <section class="map-panel">
+        <div class="map-toolbar">
+          <div>
+            <strong>Peta Sebaran Kesesuaian PLTS</strong>
+            <span id="visibleCount">Memuat fitur...</span>
+          </div>
+          <div class="map-actions">
+            <button id="zoomIn" type="button" title="Perbesar">＋</button>
+            <button id="zoomOut" type="button" title="Perkecil">－</button>
+          </div>
+        </div>
+        <div id="map" role="application" aria-label="Peta interaktif kesesuaian lokasi PLTS"></div>
+        <div class="map-caption">
+          <span>© OpenStreetMap · Leaflet</span>
+          <span>Klik poligon untuk melihat atribut</span>
+        </div>
+      </section>
+    </section>
+
+    <section class="bottom-grid">
+      <article class="info-card">
+        <div class="section-kicker">RINGKASAN ANALISIS</div>
+        <h3>Komposisi Kelas Kesesuaian</h3>
+        <p class="muted">Proporsi jumlah poligon pada setiap kelas berdasarkan atribut <code>Keterangan</code> dari data hasil akhir pengolahan.</p>
+        <div id="classBars" class="class-bars"></div>
+      </article>
+      <article class="info-card about-card">
+        <div class="section-kicker">TENTANG WEBGIS</div>
+        <h3>Informasi Pemetaan</h3>
+        <p>WebGIS ini menyajikan hasil analisis kesesuaian lokasi Pembangkit Listrik Tenaga Surya (PLTS) di Kabupaten Indramayu. Pengguna dapat melihat distribusi kelas, mencari kecamatan, memfilter hasil, mengaktifkan data pendukung (tutupan lahan, suhu permukaan, curah hujan, dan radiasi matahari), serta memeriksa atribut spasial melalui peta.</p>
+        <div class="data-tags"><span>ArcGIS Pro</span><span>QGIS</span><span>GeoJSON</span><span>Leaflet</span><span>WebGIS</span></div>
+      </article>
+    </section>
+
+    <section class="support-grid" aria-label="Ringkasan data pendukung">
+      <article class="info-card">
+        <div class="section-kicker">DATA PENDUKUNG</div>
+        <h3>Tutupan Lahan</h3>
+        <p class="muted">Proporsi luas setiap jenis tutupan lahan pada area analisis.</p>
+        <div id="landcoverBars" class="class-bars"></div>
+        <p id="landcoverSource" class="source-note"></p>
+      </article>
+      <article class="info-card">
+        <div class="section-kicker">DATA PENDUKUNG</div>
+        <h3>Suhu Permukaan (LST)</h3>
+        <p class="muted">Proporsi luas setiap rentang suhu permukaan.</p>
+        <div id="lstBars" class="class-bars"></div>
+      </article>
+      <article class="info-card">
+        <div class="section-kicker">DATA PENDUKUNG</div>
+        <h3>Curah Hujan Tahunan</h3>
+        <p class="muted">Kecamatan dengan curah hujan tahunan tertinggi dan terendah.</p>
+        <div id="rainRank" class="rain-rank"></div>
+      </article>
+    </section>
+
+    <footer class="footer">
+      <span>WebGIS Kesesuaian Lokasi PLTS · Kabupaten Indramayu</span>
+      <span>Data hasil pengolahan spasial</span>
+    </footer>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
